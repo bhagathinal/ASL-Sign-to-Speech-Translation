@@ -1,0 +1,11 @@
+numpy
+flask
+opencv-python
+cvzone
+tensorflow
+keras
+pyttsx3
+pyspellchecker
+transformers
+torch   # only if using transformers
+soundfile
