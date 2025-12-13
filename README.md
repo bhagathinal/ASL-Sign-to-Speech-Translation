@@ -59,7 +59,7 @@ FINQL consists of three core components:
 4. **CNN Prediction** – Predict ASL character (A–Z)
 5. **Prediction Stabilization** – Buffer-based smoothing
 6. **Text → Translation → Speech Output**
-
+   
 ---
 
 ## 👁️ Computer Vision Pipeline
@@ -70,6 +70,9 @@ FINQL consists of three core components:
 * Final image is normalized and fed into the CNN
 
 This approach significantly improves accuracy, robustness to lighting, and performance speed.
+
+<img width="861" height="697" alt="image" src="https://github.com/user-attachments/assets/aabf6a6b-992d-474a-8579-7307112f2b7b" />
+
 
 ---
 
@@ -89,6 +92,8 @@ This approach significantly improves accuracy, robustness to lighting, and perfo
 * **Optimizer:** AdamW
 * **Learning Rate:** 1e-4
 * **Output:** Softmax activation for 26 classes (A–Z)
+
+<img width="861" height="697" alt="image" src="https://github.com/user-attachments/assets/91eb03e5-a012-4cad-b54f-aeac96ad463a" />
 
 ---
 
@@ -114,7 +119,6 @@ This approach significantly improves accuracy, robustness to lighting, and perfo
 
 ### 🔹 Computer Vision 
 
-<img width="861" height="697" alt="image" src="https://github.com/user-attachments/assets/514da85d-ff59-4d22-be9e-08a059826f3e" />
 <img width="861" height="697" alt="image" src="https://github.com/user-attachments/assets/884c3df2-2302-4e66-ae9f-d9404c8a290c" />
 
 ### 🔹 Real-Time Text Output
