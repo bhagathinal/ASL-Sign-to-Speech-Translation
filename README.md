@@ -70,9 +70,7 @@ FINQL consists of three core components:
 * Final image is normalized and fed into the CNN
 
 This approach significantly improves accuracy, robustness to lighting, and performance speed.
-
 <img width="861" height="697" alt="image" src="https://github.com/user-attachments/assets/aabf6a6b-992d-474a-8579-7307112f2b7b" />
-
 
 ---
 
@@ -92,7 +90,6 @@ This approach significantly improves accuracy, robustness to lighting, and perfo
 * **Optimizer:** AdamW
 * **Learning Rate:** 1e-4
 * **Output:** Softmax activation for 26 classes (A–Z)
-
 <img width="861" height="697" alt="image" src="https://github.com/user-attachments/assets/91eb03e5-a012-4cad-b54f-aeac96ad463a" />
 
 ---
@@ -110,19 +107,12 @@ This approach significantly improves accuracy, robustness to lighting, and perfo
 
 ---
 ### 🔹 ASL Dataset 
-
 <img width="861" height="697" alt="image" src="https://github.com/user-attachments/assets/059fb559-2185-4280-9eb5-234b864b24f1" />
-
 ### 🔹 System Architecture
-
 <img width="861" height="696" alt="image" src="https://github.com/user-attachments/assets/e26189d4-37c2-4a0f-a045-aff3d3a04328" />
-
 ### 🔹 Computer Vision 
-
 <img width="861" height="697" alt="image" src="https://github.com/user-attachments/assets/884c3df2-2302-4e66-ae9f-d9404c8a290c" />
-
 ### 🔹 Real-Time Text Output
-
 <img width="1665" height="843" alt="image" src="https://github.com/user-attachments/assets/ae9c08c2-e1e1-4c85-9fbf-673ded6c2a9a" />
 
 ---
