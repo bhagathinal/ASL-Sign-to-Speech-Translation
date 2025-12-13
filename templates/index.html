@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Sign → Text (Live)</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    /* (same styling as earlier — kept compact) */
+    body{font-family:Inter,Arial;margin:0;background:#f3f7f8;color:#072a2a}
+    .wrap{max-width:1100px;margin:24px auto;padding:18px}
+    .layout{display:flex;gap:18px}
+    .left{flex:1.6;background:#fff;padding:12px;border-radius:12px;box-shadow:8px 8px 24px rgba(44,54,63,0.06)}
+    .right{flex:0.9;background:#fff;padding:12px;border-radius:12px;box-shadow:8px 8px 24px rgba(44,54,63,0.06)}
+    img.video{width:100%;border-radius:8px}
+    .btn{padding:10px 12px;border-radius:10px;border:0;background:#eafaf9;color:#023232;font-weight:700;cursor:pointer;margin-right:8px}
+    .btn.primary{background:#0ea5a4;color:#fff}
+    .big-display{font-size:28px;font-weight:800}
+    .sentence{background:#f0fbfb;padding:10px;border-radius:8px;font-weight:700}
+    .suggestion{padding:8px 10px;border-radius:8px;background:#fff;margin:4px;border:1px solid #eef6f6;cursor:pointer}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Sign → Text and Speech Conversion (Live)</h1>
+    <div class="layout">
+      <div class="left">
+        <div style="margin-bottom:8px">Camera</div>
+        <div style="background:#fff;padding:8px;border-radius:8px"><img id="videoFeed" class="video" alt="camera" /></div>
+        <div style="margin-top:8px">
+          <button id="startBtn" class="btn primary">Start Camera</button>
+          <button id="clearBtn" class="btn">Clear</button>
+          <button id="exportBtn" class="btn">Export Sessions</button>
+        </div>
+      </div>
+      <div class="right">
+        <div style="margin-bottom:8px">Instant Detected Letter</div>
+        <div id="detected" class="big-display">-</div>
+
+        <div style="margin-top:10px">Raw Sentence (live)</div>
+        <div id="raw" class="sentence">-</div>
+
+        <div style="margin-top:10px">Corrected Sentence</div>
+        <div id="corrected" class="sentence">-</div>
+
+        <div style="margin-top:12px">
+          <button id="correctBtn" class="btn">Correct Sentence</button>
+          <button id="speakEnBtn" class="btn">Speak English</button>
+          <button id="speakHiBtn" class="btn">Speak Hindi</button>
+        </div>
+
+        <div style="margin-top:12px">
+          <div>Suggestions</div>
+          <div id="suggestions"></div>
+        </div>
+
+        <div style="margin-top:12px">
+          <input id="gtInput" placeholder="Type ground-truth" style="width:100%;padding:8px;border-radius:8px" />
+          <div style="margin-top:8px">
+            <button id="saveBtn" class="btn">Save Session</button>
+            <button id="clearGtBtn" class="btn">Clear GT</button>
+          </div>
+          <div style="margin-top:8px">Saved sessions: <span id="savedCount">0</span></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const videoImg = document.getElementById('videoFeed');
+    const startBtn = document.getElementById('startBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const exportBtn = document.getElementById('exportBtn');
+    const detectedEl = document.getElementById('detected');
+    const rawEl = document.getElementById('raw');
+    const correctedEl = document.getElementById('corrected');
+    const suggestionsBox = document.getElementById('suggestions');
+    const correctBtn = document.getElementById('correctBtn');
+    const speakEnBtn = document.getElementById('speakEnBtn');
+    const speakHiBtn = document.getElementById('speakHiBtn');
+    const gtInput = document.getElementById('gtInput');
+    const saveBtn = document.getElementById('saveBtn');
+    const clearGtBtn = document.getElementById('clearGtBtn');
+    const savedCount = document.getElementById('savedCount');
+
+    let running = false;
+    startBtn.addEventListener('click', () => {
+      if(!running){
+        videoImg.src = '/video_feed';
+        running = true;
+        startBtn.innerText = 'Camera Running';
+      } else {
+        videoImg.removeAttribute('src');
+        running = false;
+        startBtn.innerText = 'Start Camera';
+      }
+    });
+
+    clearBtn.addEventListener('click', async () => {
+      await fetch('/clear', { method: 'POST' });
+      detectedEl.innerText = '-';
+      rawEl.innerText = '-';
+      correctedEl.innerText = '-';
+      suggestionsBox.innerHTML = '';
+      savedCount.innerText = '0';
+    });
+
+    exportBtn.addEventListener('click', ()=> window.location.href = '/export_sessions');
+
+    // SSE connection to backend stream (live JSON)
+    let evtSource = null;
+    function startSSE(){
+      if(evtSource) return;
+      evtSource = new EventSource('/stream');
+      evtSource.onmessage = function(e){
+        try {
+          const data = JSON.parse(e.data);
+          detectedEl.innerText = data.predicted_char || '-';
+          rawEl.innerText = data.raw_sentence || '-';
+          correctedEl.innerText = data.corrected_sentence || '-';
+          buildSuggestions(data.raw_sentence || '');
+        } catch(err){}
+      };
+      evtSource.onerror = function(e){
+        // console.log('SSE error', e);
+      };
+    }
+    startSSE();
+
+    function buildSuggestions(text){
+      if(!text || text.length < 1){ suggestionsBox.innerHTML = ''; return; }
+      const last = text.trim().split(' ').slice(-1)[0];
+      const candidates = [ last, last+'a', last+'o', last.slice(0, Math.max(1,last.length-1)) ];
+      suggestionsBox.innerHTML = '';
+      candidates.slice(0,4).forEach(it => {
+        const b = document.createElement('button');
+        b.className = 'suggestion';
+        b.innerText = it;
+        b.onclick = ()=> {
+          correctedEl.innerText = it;
+          // Update backend state
+          fetch('/correct', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ text: it })
+          });
+        };
+        suggestionsBox.appendChild(b);
+      });
+    }
+
+    correctBtn.addEventListener('click', async () => {
+      const text = rawEl.innerText === '-' ? '' : rawEl.innerText;
+      if(!text || text.trim().length === 0) {
+        alert('No text to correct');
+        return;
+      }
+      
+      const res = await fetch('/correct', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ text: text })
+      });
+      
+      const result = await res.json();
+      if(result.ok) {
+        correctedEl.innerText = result.corrected || '-';
+      } else {
+        alert('Correction failed: ' + (result.error || 'Unknown error'));
+      }
+    });
+
+    async function speak(endpoint){
+      // Use corrected sentence if available, otherwise use raw sentence
+      const text = correctedEl.innerText !== '-' ? correctedEl.innerText : (rawEl.innerText || '');
+      
+      if(!text || text.trim().length === 0 || text === '-'){
+        alert('Nothing to speak');
+        return;
+      }
+      
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ text: text.trim() })
+        });
+        
+        if(!res.ok){
+          const errorData = await res.json().catch(() => ({error: 'Unknown error'}));
+          alert('TTS error: ' + (errorData.error || 'Check console for details'));
+          return;
+        }
+        
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        audio.play();
+        
+      } catch(error) {
+        alert('Error playing audio: ' + error.message);
+      }
+    }
+
+    speakEnBtn.addEventListener('click', () => speak('/speak_en'));
+    speakHiBtn.addEventListener('click', () => speak('/speak_hi'));
+
+    saveBtn.addEventListener('click', async () => {
+      const gt = gtInput.value.trim();
+      if(!gt){ 
+        alert('Please type ground-truth text'); 
+        return; 
+      }
+      
+      const res = await fetch('/save_session', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ ground_truth: gt })
+      });
+      
+      const result = await res.json();
+      if(result.ok){ 
+        savedCount.innerText = result.saved_len; 
+        gtInput.value = ''; 
+        alert('Session saved successfully!');
+      } else {
+        alert('Save failed: ' + (result.error || 'Unknown error'));
+      }
+    });
+    
+    clearGtBtn.addEventListener('click', () => gtInput.value = '');
+
+    // Initialize saved sessions count
+    async function initSavedCount() {
+      try {
+        // This is a simple approach - you might want to create a specific endpoint for counting
+        savedCount.innerText = '0';
+      } catch (error) {
+        console.log('Could not initialize session count');
+      }
+    }
+    
+    initSavedCount();
+  </script>
+</body>
+</html>
